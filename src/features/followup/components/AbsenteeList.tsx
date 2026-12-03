@@ -28,7 +28,7 @@ export function AbsenteeList({ rows, filtered, buildMessage, onContact, onUndo }
   }
 
   return (
-    <ul className="divide-y rounded-lg border bg-background" aria-label="Absent members">
+    <ul className="divide-y rounded-lg border bg-card" aria-label="Absent members">
       {rows.map((absentee) => (
         <AbsenteeRow
           key={absentee.memberId}

@@ -2,9 +2,48 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>scanyourattendace</title>
+    <link rel="icon" type="image/svg+xml" href="/icon.png" />
+
+    <!-- Viewport: viewport-fit=cover lets the app use the full screen on notched iPhones -->
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+
+    <title>Scan Your Attendance</title>
+    <meta
+      name="description"
+      content="Scan Your Attendance is a fast QR check-in system for teens ministry. Register once, keep your digital pass on your phone, and check in on Sunday in seconds."
+    />
+    <meta name="application-name" content="Scan Your Attendance" />
+
+    <!-- Private app: members' data and pass links must never be indexed or leaked via referrer -->
+    <meta name="robots" content="noindex, nofollow" />
+    <meta name="referrer" content="no-referrer" />
+
+    <!-- Browser chrome colour (matches --background in light and dark) -->
+    <meta name="theme-color" content="#FFFFFF" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0B0D12" media="(prefers-color-scheme: dark)" />
+    <meta name="color-scheme" content="light dark" />
+
+    <!-- Installable web app (PWA) on iOS -->
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="Scan Attendance" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <meta name="format-detection" content="telephone=no" />
+
+    <!-- Link previews (WhatsApp, iMessage, Slack) -->
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Scan Your Attendance" />
+    <meta property="og:title" content="Scan Your Attendance" />
+    <meta
+      property="og:description"
+      content="Register once, keep your digital pass on your phone, and check in on Sunday in seconds."
+    />
+    <meta name="twitter:card" content="summary" />
+    <meta name="twitter:title" content="Scan Your Attendance" />
+    <meta
+      name="twitter:description"
+      content="Register once, keep your digital pass on your phone, and check in on Sunday in seconds."
+    />
   </head>
   <body>
     <div id="root"></div>

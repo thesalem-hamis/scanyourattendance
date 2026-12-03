@@ -7,10 +7,14 @@ function Block({ row, tone }: { row: MembershipRow; tone: 'church1' | 'church2' 
   return (
     <section
       aria-label={`${row.churchGroup} membership`}
-      className={cn('space-y-3 rounded-xl border p-5', style ? style.soft : 'bg-background', tone === 'combined' && 'border-foreground/20')}
+      className={cn(
+        'space-y-4 rounded-2xl p-5 shadow-surface',
+        style ? style.soft : 'bg-card',
+        tone === 'combined' && 'shadow-[0_0_0_1.5px_rgb(11_13_18/0.12),0_14px_28px_-16px_rgb(11_13_18/0.18)]',
+      )}
     >
       <h3 className={cn('text-sm font-semibold', style?.text)}>{row.churchGroup === 'Combined' ? 'Both churches' : row.churchGroup}</h3>
-      <p className="text-4xl font-bold tabular-nums">
+      <p className="text-4xl font-semibold tracking-tight tabular-nums">
         {row.active.toLocaleString()}
         <span className="ml-2 text-base font-normal text-muted-foreground">active members</span>
       </p>
@@ -35,7 +39,7 @@ export function MembershipStrength({ data }: { data: MembershipStrengthData }) {
   const [church1, church2] = data.churches;
   return (
     <section aria-label="Membership" className="space-y-3">
-      <h2 className="text-lg font-semibold">Membership</h2>
+      <h2 className="text-base font-semibold tracking-tight">Membership</h2>
       <div className="grid gap-3 md:grid-cols-3">
         <Block row={church1} tone="church1" />
         <Block row={church2} tone="church2" />

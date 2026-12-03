@@ -1,3 +1,5 @@
+import { cleanAddress } from '@/lib/address';
+import type { Birthday } from '@/lib/birthday';
 import { AppError, toAppError } from '@/lib/error';
 import { normalizePhone } from '@/lib/phone';
 import { buildSearchFilter } from '@/lib/memberSearch';
@@ -29,6 +31,12 @@ export interface MemberListRow {
 }
 
 export interface MemberDetail extends MemberListRow {
+  /** Null for members added before addresses were collected. */
+  address: string | null;
+  /** The area they live in, e.g. "Ogba". Null when not recorded. */
+  location: string | null;
+  /** Day and month (year only if known). Null when not recorded. */
+  birthday: Birthday | null;
   qrToken: string;
   consentAt: string | null;
 }
@@ -66,6 +74,9 @@ const toListRow = (row: ListColumns): MemberListRow => ({
   createdAt: row.created_at,
 });
 
+/** Tidy a free-text location: collapse extra spaces, and turn "nothing" into null. */
+const cleanLocation = (value: string): string | null => value.trim().replace(/\s+/g, ' ') || null;
+
 /** A duplicate phone number is the one database error an admin will actually hit; say it plainly. */
 function toMemberError(error: unknown): AppError {
   const message = typeof (error as { message?: unknown })?.message === 'string' ? (error as { message: string }).message : '';
@@ -98,13 +109,23 @@ export async function listMembers(filters: MemberFilters): Promise<{ rows: Membe
 export async function getMember(id: string): Promise<MemberDetail> {
   const { data, error } = await supabase
     .from('members')
-    .select(`${LIST_COLUMNS}, qr_token, consent_at`)
+    .select(`${LIST_COLUMNS}, address, location, birth_day, birth_month, birth_year, qr_token, consent_at`)
     .eq('id', id)
     .maybeSingle();
   if (error) throw toAppError(error);
   if (!data) throw new AppError('That member could not be found.', 'validation');
 
-  return { ...toListRow(data), qrToken: data.qr_token, consentAt: data.consent_at };
+  return {
+    ...toListRow(data),
+    address: data.address,
+    location: data.location,
+    birthday:
+      data.birth_day !== null && data.birth_month !== null
+        ? { day: data.birth_day, month: data.birth_month, year: data.birth_year }
+        : null,
+    qrToken: data.qr_token,
+    consentAt: data.consent_at,
+  };
 }
 
 export async function createMember(values: MemberFormValues): Promise<string> {
@@ -117,6 +138,11 @@ export async function createMember(values: MemberFormValues): Promise<string> {
       full_name: values.fullName.trim(),
       phone,
       age: values.age,
+      address: cleanAddress(values.address),
+      location: cleanLocation(values.location),
+      birth_day: values.birthDay,
+      birth_month: values.birthMonth,
+      birth_year: values.birthYear,
       gender: values.gender,
       church_group: values.churchGroup,
       consent_at: values.consentGiven ? new Date().toISOString() : null,
@@ -137,6 +163,11 @@ export async function updateMember(id: string, values: MemberFormValues): Promis
       full_name: values.fullName.trim(),
       phone,
       age: values.age,
+      address: cleanAddress(values.address),
+      location: cleanLocation(values.location),
+      birth_day: values.birthDay,
+      birth_month: values.birthMonth,
+      birth_year: values.birthYear,
       gender: values.gender,
       church_group: values.churchGroup,
     })

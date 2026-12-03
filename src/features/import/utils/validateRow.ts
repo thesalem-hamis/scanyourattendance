@@ -1,12 +1,18 @@
 import { AGE_LIMITS } from '../constants';
+import { ADDRESS_IMPORT_MIN, ADDRESS_MAX, LOCATION_MAX, LOCATION_MIN, cleanPlace } from '@/lib/address';
+import { parseBirthday } from '@/lib/birthday';
 import { normalizePhone } from '@/lib/phone';
 import type { ChurchGroup, Gender } from '@/types';
 import type { ColumnMapping, ImportRow, RowIssue, ValidationResult } from '../types';
 
+/**
+ * Reads a gender, or a title that says one: "Brother" and "Sister" (the way church lists are
+ * usually written), and "Mr", "Mrs", "Miss" and friends.
+ */
 export function normalizeGender(value: string): Gender | null {
-  const text = value.trim().toLowerCase();
-  if (['m', 'male', 'boy', 'man', 'masculine'].includes(text)) return 'Male';
-  if (['f', 'female', 'girl', 'woman', 'feminine'].includes(text)) return 'Female';
+  const text = value.trim().toLowerCase().replace(/\./g, '');
+  if (['m', 'male', 'boy', 'man', 'masculine', 'brother', 'bro', 'mr', 'mister', 'master', 'sir'].includes(text)) return 'Male';
+  if (['f', 'female', 'girl', 'woman', 'feminine', 'sister', 'sis', 'miss', 'ms', 'mrs', 'madam'].includes(text)) return 'Female';
   return null;
 }
 
@@ -14,6 +20,9 @@ export function normalizeChurch(value: string): ChurchGroup | null {
   const text = value.toLowerCase().replace(/[^a-z0-9]/g, '');
   if (['1', 'one', 'c1', 'church1', 'churchone', 'first'].includes(text)) return 'Church 1';
   if (['2', 'two', 'c2', 'church2', 'churchtwo', 'second'].includes(text)) return 'Church 2';
+  // "Church 1 (8:00am)": the service time after the number is not part of the name
+  const withTime = value.toLowerCase().match(/^\s*(?:church|c)?\s*(1|2|one|two)\b\s*[(\-–:,]/);
+  if (withTime) return withTime[1] === '1' || withTime[1] === 'one' ? 'Church 1' : 'Church 2';
   return null;
 }
 
@@ -34,8 +43,10 @@ export function validateRow(
   rowNumber: number,
   mapping: ColumnMapping,
   fixedChurch: ChurchGroup | null,
-): { ok: true; row: ImportRow } | { ok: false; reason: string } {
+): { ok: true; row: ImportRow; notes: string[] } | { ok: false; reason: string } {
   const problems: string[] = [];
+  /** Optional details we could not use: the row still imports, without them. */
+  const notes: string[] = [];
 
   const fullName =
     cell(raw, mapping.fullName) ||
@@ -56,11 +67,30 @@ export function validateRow(
     );
   }
 
+  // The address and the area are both optional, and either can be given without the other
+  let address = cleanPlace(cell(raw, mapping.address));
+  if (address !== '' && (address.length < ADDRESS_IMPORT_MIN || address.length > ADDRESS_MAX)) {
+    notes.push('The address was too short or too long to use, so it was left blank');
+    address = '';
+  }
+  let location = cleanPlace(cell(raw, mapping.location));
+  if (location !== '' && (location.length < LOCATION_MIN || location.length > LOCATION_MAX)) {
+    notes.push('The location was too short or too long to use, so it was left blank');
+    location = '';
+  }
+
+  const rawBirthday = cell(raw, mapping.birthday);
+  const birthday = parseBirthday(rawBirthday);
+  if (!birthday.ok) notes.push(`The birthday "${rawBirthday}" could not be read as a day and month, so it was left blank`);
+
   const age = parseAge(cell(raw, mapping.age));
   if (!age.ok) problems.push(`Age must be a number from ${AGE_LIMITS.min} to ${AGE_LIMITS.max}`);
 
-  const gender = normalizeGender(cell(raw, mapping.gender));
-  if (!gender) problems.push('Gender must be Male or Female');
+  // A gender column wins; otherwise "Brother" / "Sister" in the title column decides it
+  const gender = normalizeGender(cell(raw, mapping.gender)) ?? normalizeGender(cell(raw, mapping.title));
+  if (!gender) {
+    problems.push(mapping.title ? 'Gender must be Male or Female (or the title Brother or Sister)' : 'Gender must be Male or Female');
+  }
 
   const church = fixedChurch ?? normalizeChurch(cell(raw, mapping.churchGroup));
   if (!church) problems.push('Church must be Church 1 or Church 2');
@@ -68,7 +98,21 @@ export function validateRow(
   if (problems.length > 0 || !phone || !age.ok || !gender || !church) {
     return { ok: false, reason: problems.join('; ') };
   }
-  return { ok: true, row: { rowNumber, fullName: name, phone, age: age.age, gender, churchGroup: church } };
+  return {
+    ok: true,
+    row: {
+      rowNumber,
+      fullName: name,
+      phone,
+      address: address === '' ? null : address,
+      location: location === '' ? null : location,
+      age: age.age,
+      birthday: birthday.ok ? birthday.birthday : null,
+      gender,
+      churchGroup: church,
+    },
+    notes,
+  };
 }
 
 /** Checks every row. If a phone number appears twice in the file, the first one wins. */
@@ -80,6 +124,7 @@ export function validateRows(
   const valid: ImportRow[] = [];
   const invalid: RowIssue[] = [];
   const duplicates: RowIssue[] = [];
+  const warnings: RowIssue[] = [];
   const firstSeen = new Map<string, number>();
 
   rows.forEach((raw, index) => {
@@ -97,7 +142,8 @@ export function validateRows(
     }
     firstSeen.set(result.row.phone, rowNumber);
     valid.push(result.row);
+    if (result.notes.length > 0) warnings.push({ rowNumber, reason: result.notes.join('; '), raw });
   });
 
-  return { valid, invalid, duplicates };
+  return { valid, invalid, duplicates, warnings };
 }

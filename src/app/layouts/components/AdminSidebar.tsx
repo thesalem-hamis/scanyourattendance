@@ -1,12 +1,13 @@
 import { NavLink } from 'react-router-dom';
-import { ADMIN_NAV_ITEMS, APP_NAME } from '@/config/constants';
+import { BrandLogo } from '@/components/common/BrandLogo';
+import { ADMIN_NAV_ITEMS } from '@/config/constants';
 import { cn } from '@/lib/utils';
 
 export function AdminSidebar() {
   return (
     <div className="flex h-full flex-col">
       <div className="flex h-14 items-center border-b px-4">
-        <span className="font-semibold">{APP_NAME}</span>
+        <BrandLogo />
       </div>
       <nav className="flex-1 space-y-1 p-3" aria-label="Main">
         {ADMIN_NAV_ITEMS.map(({ label, to, icon: Icon, end }) => (

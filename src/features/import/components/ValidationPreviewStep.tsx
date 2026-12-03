@@ -2,6 +2,7 @@ import { Download } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { ChurchBadge } from '@/components/common/ChurchBadge';
+import { formatBirthday } from '@/lib/birthday';
 import { formatPhoneDisplay } from '@/lib/phone';
 import type { CSVImportFlow } from '../hooks/useCSVImport';
 import { buildErrorReportCsv, downloadTextFile } from '../utils/buildErrorReport';
@@ -11,7 +12,7 @@ const SHOW_PREVIEW = 8;
 
 function Stat({ label, value, tone }: { label: string; value: number; tone?: 'good' | 'bad' }) {
   return (
-    <div className="rounded-lg border bg-background p-3 text-center">
+    <div className="rounded-lg border bg-card p-3 text-center">
       <p
         className={`text-2xl font-bold tabular-nums ${tone === 'good' ? 'text-green-700' : ''} ${tone === 'bad' && value > 0 ? 'text-destructive' : ''}`}
       >
@@ -26,7 +27,7 @@ export function ValidationPreviewStep({ flow }: { flow: CSVImportFlow }) {
   const { state, setOptions, goTo, startImport } = flow;
   if (!state.csv || !state.validation || !state.existing) return null;
 
-  const { valid, invalid, duplicates } = state.validation;
+  const { valid, invalid, duplicates, warnings } = state.validation;
   const issues = [...invalid, ...duplicates].sort((a, b) => a.rowNumber - b.rowNumber);
   const existingCount = valid.filter((row) => state.existing?.has(row.phone)).length;
   const newCount = valid.length - existingCount;
@@ -42,7 +43,7 @@ export function ValidationPreviewStep({ flow }: { flow: CSVImportFlow }) {
       </div>
 
       {existingCount > 0 && (
-        <fieldset className="space-y-2 rounded-lg border bg-background p-3">
+        <fieldset className="space-y-2 rounded-lg border bg-card p-3">
           <legend className="px-1 text-sm font-medium">{existingCount} of these people are already members</legend>
           <label className="flex items-start gap-3 text-sm">
             <input
@@ -52,7 +53,7 @@ export function ValidationPreviewStep({ flow }: { flow: CSVImportFlow }) {
               checked={state.options.updateExisting}
               onChange={() => setOptions({ updateExisting: true })}
             />
-            <span>Update their details from the file (name, age, gender, church). Their pass stays the same.</span>
+            <span>Update their details from the file (name, gender, church, and any age, address, location or birthday it has). Blank cells never erase what is saved, and their pass stays the same.</span>
           </label>
           <label className="flex items-start gap-3 text-sm">
             <input
@@ -70,7 +71,7 @@ export function ValidationPreviewStep({ flow }: { flow: CSVImportFlow }) {
       {valid.length > 0 && (
         <section className="space-y-2" aria-label="Preview">
           <h3 className="text-sm font-semibold">Preview</h3>
-          <div className="overflow-x-auto rounded-lg border bg-background">
+          <div className="overflow-x-auto rounded-lg border bg-card">
             <Table>
               <TableHeader>
                 <TableRow>
@@ -79,6 +80,9 @@ export function ValidationPreviewStep({ flow }: { flow: CSVImportFlow }) {
                   <TableHead>Phone</TableHead>
                   <TableHead>Gender</TableHead>
                   <TableHead>Age</TableHead>
+                  <TableHead>Birthday</TableHead>
+                  <TableHead>Address</TableHead>
+                  <TableHead>Location</TableHead>
                   <TableHead>Church</TableHead>
                 </TableRow>
               </TableHeader>
@@ -90,6 +94,11 @@ export function ValidationPreviewStep({ flow }: { flow: CSVImportFlow }) {
                     <TableCell className="tabular-nums">{formatPhoneDisplay(row.phone)}</TableCell>
                     <TableCell>{row.gender}</TableCell>
                     <TableCell>{row.age ?? '–'}</TableCell>
+                    <TableCell className="whitespace-nowrap">{row.birthday ? formatBirthday(row.birthday) : '–'}</TableCell>
+                    <TableCell className="max-w-56 truncate" title={row.address ?? undefined}>
+                      {row.address ?? '–'}
+                    </TableCell>
+                    <TableCell>{row.location ?? '–'}</TableCell>
                     <TableCell>
                       <ChurchBadge church={row.churchGroup} />
                     </TableCell>
@@ -121,7 +130,7 @@ export function ValidationPreviewStep({ flow }: { flow: CSVImportFlow }) {
               Download these rows
             </Button>
           </div>
-          <ul className="divide-y rounded-lg border bg-background text-sm">
+          <ul className="divide-y rounded-lg border bg-card text-sm">
             {issues.slice(0, SHOW_ISSUES).map((issue) => (
               <li key={issue.rowNumber} className="flex gap-3 px-3 py-2">
                 <span className="w-14 shrink-0 text-muted-foreground">Row {issue.rowNumber}</span>
@@ -133,6 +142,28 @@ export function ValidationPreviewStep({ flow }: { flow: CSVImportFlow }) {
             <p className="text-xs text-muted-foreground">
               Showing the first {SHOW_ISSUES}. Download the rows to see them all.
             </p>
+          )}
+        </section>
+      )}
+
+      {warnings.length > 0 && (
+        <section className="space-y-2" aria-label="Details that could not be read">
+          <h3 className="text-sm font-semibold">
+            {warnings.length} {warnings.length === 1 ? 'row has' : 'rows have'} a detail we could not read
+          </h3>
+          <p className="text-xs text-muted-foreground">
+            These people are still imported. Only the detail listed is left blank, and you can add it later.
+          </p>
+          <ul className="divide-y rounded-lg border bg-card text-sm">
+            {warnings.slice(0, SHOW_ISSUES).map((warning) => (
+              <li key={warning.rowNumber} className="flex gap-3 px-3 py-2">
+                <span className="w-14 shrink-0 text-muted-foreground">Row {warning.rowNumber}</span>
+                <span>{warning.reason}</span>
+              </li>
+            ))}
+          </ul>
+          {warnings.length > SHOW_ISSUES && (
+            <p className="text-xs text-muted-foreground">Showing the first {SHOW_ISSUES}.</p>
           )}
         </section>
       )}

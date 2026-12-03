@@ -28,15 +28,32 @@ const Toaster = ({ ...props }: ToasterProps) => {
       }}
       style={
         {
-          "--normal-bg": "var(--popover)",
-          "--normal-text": "var(--popover-foreground)",
-          "--normal-border": "var(--border)",
+          // Light blue for normal, success and info. Warning and error keep their own soft tints.
+          "--normal-bg": "var(--toast-bg)",
+          "--normal-text": "var(--toast-text)",
+          "--normal-border": "var(--toast-border)",
+          "--success-bg": "var(--toast-bg)",
+          "--success-text": "var(--toast-text)",
+          "--success-border": "var(--toast-border)",
+          "--info-bg": "var(--toast-bg)",
+          "--info-text": "var(--toast-text)",
+          "--info-border": "var(--toast-border)",
+          "--warning-bg": "var(--toast-warning-bg)",
+          "--warning-text": "var(--toast-warning-text)",
+          "--warning-border": "var(--toast-warning-border)",
+          "--error-bg": "var(--toast-error-bg)",
+          "--error-text": "var(--toast-error-text)",
+          "--error-border": "var(--toast-error-border)",
           "--border-radius": "var(--radius)",
         } as React.CSSProperties
       }
       toastOptions={{
         classNames: {
           toast: "cn-toast",
+        },
+        style: {
+          fontWeight: 500,
+          boxShadow: "0 12px 32px -14px rgb(20 41 126 / 0.35)",
         },
       }}
       {...props}
@@ -45,3 +62,4 @@ const Toaster = ({ ...props }: ToasterProps) => {
 }
 
 export { Toaster }
+

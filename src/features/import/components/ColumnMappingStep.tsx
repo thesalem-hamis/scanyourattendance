@@ -16,8 +16,12 @@ const FIELDS: readonly FieldRow[] = [
   { field: 'firstName', label: 'First name' },
   { field: 'lastName', label: 'Last name' },
   { field: 'phone', label: 'Phone number' },
-  { field: 'gender', label: 'Gender' },
+  { field: 'address', label: 'House address (optional)', hint: 'e.g. 5 Gentil Gardens Estate' },
+  { field: 'location', label: 'Location (optional)', hint: 'The area, e.g. Ogba' },
+  { field: 'title', label: 'Title', hint: 'Brother / Sister: used for gender when there is no gender column' },
+  { field: 'gender', label: 'Gender', hint: 'Or use the title column' },
   { field: 'age', label: 'Age (optional)' },
+  { field: 'birthday', label: 'Birthday (optional)', hint: 'Day and month are enough, e.g. 21/04' },
   { field: 'churchGroup', label: 'Church' },
 ];
 
@@ -35,7 +39,7 @@ export function ColumnMappingStep({ flow }: { flow: CSVImportFlow }) {
         We matched your columns automatically. Check each one, and fix any that are wrong.
       </p>
 
-      <div className="divide-y rounded-lg border bg-background">
+      <div className="divide-y rounded-lg border bg-card">
         {FIELDS.map(({ field, label, hint }) => {
           const fixedChurchApplies = field === 'churchGroup' && options.fixedChurch !== null;
           const value = mapping[field];

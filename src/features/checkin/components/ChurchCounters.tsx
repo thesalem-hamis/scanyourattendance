@@ -14,16 +14,20 @@ export function ChurchCounters({ rows }: { rows: AttendanceRow[] | undefined }) 
   const total = counts['Church 1'] + counts['Church 2'];
 
   return (
-    <dl className="grid grid-cols-3 gap-2 text-center">
+    <dl className="grid grid-cols-3 divide-x divide-border overflow-hidden rounded-xl bg-card shadow-surface">
       {CHURCH_GROUPS.map((group) => (
-        <div key={group} className={cn('rounded-lg border p-3', CHURCHES[group].soft)}>
+        <div key={group} className={cn('px-4 py-3.5', CHURCHES[group].soft)}>
           <dt className={cn('text-xs font-medium', CHURCHES[group].text)}>{CHURCHES[group].label}</dt>
-          <dd className="text-2xl font-bold tabular-nums">{rows ? counts[group] : '–'}</dd>
+          <dd className="mt-1 text-2xl font-semibold tracking-tight text-foreground tabular-nums">
+            {rows ? counts[group] : '–'}
+          </dd>
         </div>
       ))}
-      <div className="rounded-lg border bg-background p-3">
+      <div className="px-4 py-3.5">
         <dt className="text-xs font-medium text-muted-foreground">Total</dt>
-        <dd className="text-2xl font-bold tabular-nums">{rows ? total : '–'}</dd>
+        <dd className="mt-1 text-2xl font-semibold tracking-tight text-foreground tabular-nums">
+          {rows ? total : '–'}
+        </dd>
       </div>
     </dl>
   );

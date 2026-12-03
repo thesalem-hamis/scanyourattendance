@@ -7,32 +7,41 @@ import type { TrendPoint } from '../services/statsService';
 export function AttendanceTrendChart({ data }: { data: TrendPoint[] }) {
   if (data.length === 0) {
     return (
-      <div className="rounded-xl border border-dashed bg-background p-8 text-center text-sm text-muted-foreground">
+      <div className="rounded-2xl border border-dashed bg-card p-8 text-center text-sm text-muted-foreground">
         No check-ins yet. The chart appears after your first Sunday.
       </div>
     );
   }
 
   return (
-    <div className="space-y-3 rounded-xl border bg-background p-4">
+    <div className="space-y-3 rounded-2xl bg-card p-5 shadow-surface">
       <div
         role="img"
         aria-label={`Bar chart of attendance for the last ${data.length} service dates, for each church`}
       >
         <ResponsiveContainer width="100%" height={280}>
-          <BarChart data={data} margin={{ top: 8, right: 8, left: -16, bottom: 0 }}>
-            <CartesianGrid strokeDasharray="3 3" vertical={false} />
-            <XAxis dataKey="label" tickLine={false} axisLine={false} />
-            <YAxis allowDecimals={false} tickLine={false} axisLine={false} />
-            <Tooltip cursor={{ fill: 'rgba(0,0,0,0.04)' }} />
-            <Legend />
+          <BarChart data={data} margin={{ top: 8, right: 8, left: -16, bottom: 0 }} barGap={4} barCategoryGap="18%">
+            <CartesianGrid stroke="#e8e8ec" strokeDasharray="4 4" vertical={false} />
+            <XAxis dataKey="label" tickLine={false} axisLine={false} tick={{ fontSize: 12, fill: '#6e6e73' }} />
+            <YAxis allowDecimals={false} tickLine={false} axisLine={false} tick={{ fontSize: 12, fill: '#6e6e73' }} />
+            <Tooltip
+              cursor={{ fill: 'rgba(20,41,126,0.05)' }}
+              contentStyle={{
+                borderRadius: 12,
+                border: '1px solid #e8e8ec',
+                boxShadow: '0 12px 28px -12px rgba(11,13,18,0.25)',
+                fontSize: 13,
+              }}
+            />
+            <Legend iconType="circle" iconSize={8} wrapperStyle={{ fontSize: 13, paddingTop: 8 }} />
             {CHURCH_GROUPS.map((group) => (
               <Bar
                 key={group}
                 dataKey={group}
                 name={CHURCHES[group].label}
                 fill={CHURCHES[group].chart}
-                radius={[4, 4, 0, 0]}
+                radius={[6, 6, 0, 0]}
+                maxBarSize={64}
               />
             ))}
           </BarChart>

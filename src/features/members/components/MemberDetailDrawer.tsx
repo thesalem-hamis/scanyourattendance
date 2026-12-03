@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button';
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/components/ui/sheet';
 import { SendPassButtons } from '@/features/pass';
 import { useMessageTemplates } from '@/features/settings';
+import { formatBirthday } from '@/lib/birthday';
 import { formatServiceDate, toLagosDate } from '@/lib/dates';
 import { getErrorMessage } from '@/lib/error';
 import { formatPhoneDisplay } from '@/lib/phone';
@@ -55,8 +56,16 @@ export function MemberDetailDrawer({ memberId, onClose, onEdit, onToggleStatus }
                     {formatPhoneDisplay(member.phone)}
                   </a>
                 </dd>
+                <dt className="text-muted-foreground">Address</dt>
+                <dd className="break-words">
+                  {member.address ?? <span className="text-muted-foreground">Not recorded</span>}
+                </dd>
+                <dt className="text-muted-foreground">Location</dt>
+                <dd className="break-words">{member.location ?? '–'}</dd>
                 <dt className="text-muted-foreground">Age</dt>
                 <dd>{member.age ?? '–'}</dd>
+                <dt className="text-muted-foreground">Birthday</dt>
+                <dd>{member.birthday ? formatBirthday(member.birthday) : '–'}</dd>
                 <dt className="text-muted-foreground">Gender</dt>
                 <dd>{member.gender}</dd>
                 <dt className="text-muted-foreground">Joined</dt>
