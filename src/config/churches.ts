@@ -10,27 +10,31 @@ export interface ChurchStyle {
   soft: string;
   /** Text colour */
   text: string;
-  /** Hex colour for charts */
+  /** Hex colour for charts (same as the CSS tokens in index.css, light mode) */
   chart: string;
 }
 
-/** Church 1 = emerald, Church 2 = amber. Keep full class names so Tailwind can see them. */
+/**
+ * Church 1 = logo blue, Church 2 = logo orange (opposites on the colour wheel).
+ * Colours come from the --church-* tokens in index.css, so dark mode works automatically.
+ * Keep full class names so Tailwind can see them.
+ */
 export const CHURCHES: Record<ChurchGroup, ChurchStyle> = {
   'Church 1': {
     label: 'Church 1',
-    badge: 'border-emerald-200 bg-emerald-50 text-emerald-700',
-    solid: 'bg-emerald-600 text-white',
-    soft: 'bg-emerald-50',
-    text: 'text-emerald-700',
-    chart: '#059669',
+    badge: 'border-church-1/20 bg-church-1-soft text-church-1-ink',
+    solid: 'bg-church-1 text-church-1-foreground',
+    soft: 'bg-church-1-soft',
+    text: 'text-church-1-ink',
+    chart: '#14297e',
   },
   'Church 2': {
     label: 'Church 2',
-    badge: 'border-amber-200 bg-amber-50 text-amber-800',
-    solid: 'bg-amber-500 text-amber-950',
-    soft: 'bg-amber-50',
-    text: 'text-amber-700',
-    chart: '#d97706',
+    badge: 'border-church-2/30 bg-church-2-soft text-church-2-ink',
+    solid: 'bg-church-2 text-church-2-foreground',
+    soft: 'bg-church-2-soft',
+    text: 'text-church-2-ink',
+    chart: '#ee7d2b',
   },
 };
 

@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { cleanAddress } from '@/lib/address';
 import { AppError, toAppError } from '@/lib/error';
 import { normalizePhone } from '@/lib/phone';
 import { PASS_TOKEN_PATTERN } from '@/lib/qr';
@@ -27,6 +28,8 @@ export async function registerMember(values: RegisterValues): Promise<RegisterOu
     p_gender: values.gender,
     p_church_group: values.churchGroup,
     p_consent: values.consent,
+    p_address: cleanAddress(values.address),
+    p_location: values.location.trim().replace(/\s+/g, ' '),
   });
   if (error) throw toAppError(error);
 

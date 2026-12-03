@@ -35,7 +35,10 @@ const makeRows = (count: number, startAt = 0): ImportRow[] =>
     rowNumber: i + 2 + startAt,
     fullName: `Person ${i + startAt}`,
     phone: `+234803${String(i + startAt).padStart(7, '0')}`,
+    address: null,
+    location: null,
     age: 15,
+    birthday: null,
     gender: 'Female',
     churchGroup: 'Church 1',
   }));
@@ -109,6 +112,54 @@ describe('importMembers', () => {
         expect(row).not.toHaveProperty('id');
       }
     }
+  });
+
+  it('never wipes a saved address: existing members only get the column when the file has one', async () => {
+    const rows = [
+      { ...makeRows(1)[0], address: '12 Allen Avenue, Ikeja' },
+      { ...makeRows(1, 1)[0], address: null },
+    ];
+    await importMembers({ rows, existing: new Set(rows.map((row) => row.phone)), updateExisting: true, consentConfirmed: false });
+    const withAddress = h.upserts.find((u) => u.payload.some((row) => 'address' in row));
+    const without = h.upserts.find((u) => u.payload.every((row) => !('address' in row)));
+    expect(withAddress?.payload).toHaveLength(1);
+    expect(without?.payload).toHaveLength(1);
+  });
+
+  it('never wipes age, location or birthday either: blank cells are left out for existing members', async () => {
+    const [blank] = makeRows(1);
+    const full = { ...makeRows(1, 1)[0], age: null, location: 'Ogba', birthday: { day: 21, month: 4, year: null } };
+    await importMembers({
+      rows: [{ ...blank, age: null }, full],
+      existing: new Set([blank.phone, full.phone]),
+      updateExisting: true,
+      consentConfirmed: false,
+    });
+    const blankPayload = h.upserts.flatMap((u) => u.payload).find((row) => row.phone === blank.phone);
+    const fullPayload = h.upserts.flatMap((u) => u.payload).find((row) => row.phone === full.phone);
+    expect(blankPayload).not.toHaveProperty('age');
+    expect(blankPayload).not.toHaveProperty('location');
+    expect(blankPayload).not.toHaveProperty('birth_day');
+    expect(fullPayload).toMatchObject({ location: 'Ogba', birth_day: 21, birth_month: 4 });
+    expect(fullPayload).not.toHaveProperty('birth_year'); // no year in the file: keep any saved year
+  });
+
+  it('saves location and birthday for new members, with every column present in every row', async () => {
+    const [one, two] = makeRows(2);
+    await importMembers({
+      rows: [{ ...one, location: 'Ogba', birthday: { day: 20, month: 4, year: 2009 } }, two],
+      existing: new Set(),
+      updateExisting: true,
+      consentConfirmed: false,
+    });
+    const [first, second] = h.upserts[0].payload;
+    expect(first).toMatchObject({ location: 'Ogba', birth_day: 20, birth_month: 4, birth_year: 2009 });
+    expect(second).toMatchObject({ location: null, birth_day: null, birth_month: null, birth_year: null });
+  });
+
+  it('saves the address of new members', async () => {
+    await importMembers({ rows: [{ ...makeRows(1)[0], address: '12 Allen Avenue, Ikeja' }], existing: new Set(), updateExisting: true, consentConfirmed: false });
+    expect(h.upserts[0].payload[0].address).toBe('12 Allen Avenue, Ikeja');
   });
 
   it('records consent only for people being added now, never rewriting it for existing members', async () => {

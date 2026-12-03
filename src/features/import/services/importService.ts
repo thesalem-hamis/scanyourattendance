@@ -25,6 +25,13 @@ export async function findExistingPhones(phones: readonly string[]): Promise<Set
   return found;
 }
 
+/** Birth day and month always travel together; the year only when the file gave one (or for a new member). */
+function birthdayColumns(row: ImportRow, isNew: boolean): Partial<MemberInsert> {
+  if (!row.birthday) return isNew ? { birth_day: null, birth_month: null, birth_year: null } : {};
+  const { day, month, year } = row.birthday;
+  return { birth_day: day, birth_month: month, ...(isNew || year !== null ? { birth_year: year } : {}) };
+}
+
 export interface ImportRequest {
   rows: readonly ImportRow[];
   /** Phone numbers that are already members (from findExistingPhones). */
@@ -51,9 +58,14 @@ export async function importMembers({
   const toPayload = (row: ImportRow, isNew: boolean): MemberInsert => ({
     full_name: row.fullName,
     phone: row.phone,
-    age: row.age,
     gender: row.gender,
     church_group: row.churchGroup,
+    // A blank cell must never wipe something already saved, so existing members only get the
+    // optional columns (age, address, location, birthday) when the file actually has a value.
+    ...(isNew || row.age !== null ? { age: row.age } : {}),
+    ...(isNew || row.address ? { address: row.address } : {}),
+    ...(isNew || row.location ? { location: row.location } : {}),
+    ...birthdayColumns(row, isNew),
     // Consent is only recorded for people added now: we never rewrite it for existing members
     ...(isNew && consentAt ? { consent_at: consentAt } : {}),
   });
@@ -61,9 +73,21 @@ export async function importMembers({
   const newRows = rows.filter((row) => !existing.has(row.phone));
   const existingRows = rows.filter((row) => existing.has(row.phone));
 
+  // Existing members go in batches of rows that share the same set of columns: a bulk upsert
+  // fills any column a row lacks with null, which would erase what is saved.
+  const sameColumns = new Map<string, ImportRow[]>();
+  for (const row of existingRows) {
+    const signature = Object.keys(toPayload(row, false)).sort().join(',');
+    const group = sameColumns.get(signature);
+    if (group) group.push(row);
+    else sameColumns.set(signature, [row]);
+  }
+
   const batches = [
     ...chunk(newRows, BATCH_SIZE).map((batch) => ({ isNew: true, batch })),
-    ...(updateExisting ? chunk(existingRows, BATCH_SIZE).map((batch) => ({ isNew: false, batch })) : []),
+    ...(updateExisting
+      ? [...sameColumns.values()].flatMap((group) => chunk(group, BATCH_SIZE)).map((batch) => ({ isNew: false, batch }))
+      : []),
   ];
   const total = batches.reduce((sum, { batch }) => sum + batch.length, 0);
 

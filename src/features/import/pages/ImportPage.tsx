@@ -30,7 +30,7 @@ export default function ImportPage() {
       {step === 'map' && <ColumnMappingStep flow={flow} />}
       {step === 'review' && <ValidationPreviewStep flow={flow} />}
       {step === 'importing' && (
-        <div className="space-y-3 rounded-xl border bg-background p-6 text-center" role="status">
+        <div className="space-y-3 rounded-xl border bg-card p-6 text-center" role="status">
           <p className="font-medium">Importing… please keep this page open.</p>
           <progress className="h-2 w-full accent-primary" max={progress.total || 1} value={progress.done} />
           <p className="text-sm text-muted-foreground tabular-nums">

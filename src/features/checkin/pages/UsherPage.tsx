@@ -64,7 +64,7 @@ export default function UsherPage() {
     <div className="space-y-4">
       <ChurchCounters rows={feed.data} />
 
-      <div role="tablist" aria-label="Check-in method" className="grid grid-cols-2 gap-1 rounded-lg bg-muted p-1">
+      <div role="tablist" aria-label="Check-in method" className="grid grid-cols-2 gap-1 rounded-xl bg-muted p-1">
         <ModeTab active={mode === 'scan'} onClick={() => setMode('scan')} icon={<QrCode className="size-4" />}>
           Scan QR
         </ModeTab>
@@ -88,13 +88,14 @@ export default function UsherPage() {
             onError={scanner.handleError}
           />
         ) : (
-          <div className="space-y-3 rounded-xl border bg-background p-6 text-center">
-            <Camera className="mx-auto size-10 text-muted-foreground" aria-hidden="true" />
-            <p className="text-sm text-muted-foreground">
+          <div className="space-y-4 rounded-xl bg-card p-6 text-center shadow-surface">
+            <Camera className="mx-auto size-9 text-muted-foreground" aria-hidden="true" />
+            <p className="text-sm leading-relaxed text-muted-foreground">
               Point the camera at a teen's QR code. It checks them in automatically.
             </p>
             <Button
               size="lg"
+              className="w-full"
               onClick={() => {
                 primeAudio(); // lets iPhones play the check-in sounds later
                 setCameraStarted(true);
@@ -146,8 +147,8 @@ function ModeTab({
       aria-selected={active}
       onClick={onClick}
       className={cn(
-        'flex h-10 items-center justify-center gap-2 rounded-md text-sm font-medium transition-colors',
-        active ? 'bg-background shadow-sm' : 'text-muted-foreground hover:text-foreground',
+        'flex h-10 items-center justify-center gap-2 rounded-lg text-sm font-medium transition-colors duration-200',
+        active ? 'bg-card font-semibold text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground',
       )}
     >
       {icon}
@@ -155,4 +156,3 @@ function ModeTab({
     </button>
   );
 }
-

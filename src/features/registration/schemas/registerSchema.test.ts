@@ -5,6 +5,7 @@ const valid = {
   fullName: '  Ada Obi  ',
   phone: '0803 123 4567',
   age: 15,
+  address: '12 Allen Avenue, Ikeja',
   gender: 'Female',
   churchGroup: 'Church 1',
   consent: true,
@@ -39,6 +40,14 @@ describe('registerSchema', () => {
     expect(firstMessage({ ...valid, age: 15.5 })).toBe('Enter a whole number');
     expect(firstMessage({ ...valid, age: Number.NaN })).toBe('Enter your age');
     expect(firstMessage({ ...valid, age: undefined })).toBe('Enter your age');
+  });
+
+  it('requires a house address and tidies it', () => {
+    expect(firstMessage({ ...valid, address: '' })).toContain('house address');
+    expect(firstMessage({ ...valid, address: '   ' })).toContain('house address');
+    expect(firstMessage({ ...valid, address: 'x'.repeat(251) })).toBe('That address is too long');
+    const result = registerSchema.safeParse({ ...valid, address: '  12 Allen Avenue  ' });
+    expect(result.success && result.data.address).toBe('12 Allen Avenue');
   });
 
   it('requires gender and church to be chosen', () => {

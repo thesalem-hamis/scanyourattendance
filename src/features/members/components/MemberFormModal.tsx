@@ -21,6 +21,25 @@ import { useMemberMutations } from '../hooks/useMemberMutations';
 import { memberFormSchema, type MemberFormValues } from '../schemas/memberSchema';
 import type { MemberDetail } from '../services/memberService';
 
+const MONTHS = [
+  'January',
+  'February',
+  'March',
+  'April',
+  'May',
+  'June',
+  'July',
+  'August',
+  'September',
+  'October',
+  'November',
+  'December',
+];
+const DAYS = Array.from({ length: 31 }, (_, index) => index + 1);
+
+/** Empty input -> null, otherwise a number. */
+const toNumberOrNull = (value: unknown) => (value === '' || value == null ? null : Number(value));
+
 interface MemberFormModalProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -33,7 +52,7 @@ interface MemberFormModalProps {
 export function MemberFormModal({ open, onOpenChange, member, onSaved }: MemberFormModalProps) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-md">
+      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-md">
         <DialogHeader>
           <DialogTitle>{member ? 'Edit member' : 'Add member'}</DialogTitle>
           <DialogDescription>
@@ -70,11 +89,26 @@ function MemberForm({
           fullName: member.fullName,
           phone: formatPhoneDisplay(member.phone),
           age: member.age,
+          address: member.address ?? '',
+          location: member.location ?? '',
+          birthDay: member.birthday?.day ?? null,
+          birthMonth: member.birthday?.month ?? null,
+          birthYear: member.birthday?.year ?? null,
           gender: member.gender,
           churchGroup: member.churchGroup,
           consentGiven: false,
         }
-      : { fullName: '', phone: '', age: null, consentGiven: false },
+      : {
+          fullName: '',
+          phone: '',
+          age: null,
+          address: '',
+          location: '',
+          birthDay: null,
+          birthMonth: null,
+          birthYear: null,
+          consentGiven: false,
+        },
   });
 
   const onSubmit = (values: MemberFormValues) => {
@@ -84,6 +118,8 @@ function MemberForm({
       create.mutate(values, { onSuccess: (id) => onSaved(id) });
     }
   };
+
+  const birthdayError = errors.birthDay?.message ?? errors.birthMonth?.message ?? errors.birthYear?.message;
 
   return (
     <form onSubmit={handleSubmit(onSubmit)} noValidate className="space-y-4">
@@ -120,11 +156,78 @@ function MemberForm({
             type="number"
             inputMode="numeric"
             aria-invalid={Boolean(errors.age)}
-            {...register('age', { setValueAs: (value) => (value === '' || value == null ? null : Number(value)) })}
+            {...register('age', { setValueAs: toNumberOrNull })}
           />
           {errors.age && <p className="text-sm text-destructive">{errors.age.message}</p>}
         </div>
       </div>
+
+      <div className="space-y-2">
+        <Label htmlFor="member-address">House address</Label>
+        <Input
+          id="member-address"
+          autoComplete="off"
+          placeholder="House number, street and area"
+          aria-invalid={Boolean(errors.address)}
+          {...register('address')}
+        />
+        {errors.address && <p className="text-sm text-destructive">{errors.address.message}</p>}
+      </div>
+
+      <div className="space-y-2">
+        <Label htmlFor="member-location">Location (optional)</Label>
+        <Input
+          id="member-location"
+          autoComplete="off"
+          placeholder="The area they live in, e.g. Ogba"
+          aria-invalid={Boolean(errors.location)}
+          {...register('location')}
+        />
+        {errors.location && <p className="text-sm text-destructive">{errors.location.message}</p>}
+      </div>
+
+      <fieldset className="space-y-2">
+        <legend className="text-sm font-medium leading-none">Birthday (optional)</legend>
+        <div className="grid grid-cols-[1fr_1.6fr_1.2fr] gap-2">
+          <NativeSelect
+            aria-label="Birthday: day"
+            aria-invalid={Boolean(errors.birthDay)}
+            {...register('birthDay', { setValueAs: toNumberOrNull })}
+          >
+            <option value="">Day</option>
+            {DAYS.map((day) => (
+              <option key={day} value={day}>
+                {day}
+              </option>
+            ))}
+          </NativeSelect>
+          <NativeSelect
+            aria-label="Birthday: month"
+            aria-invalid={Boolean(errors.birthMonth)}
+            {...register('birthMonth', { setValueAs: toNumberOrNull })}
+          >
+            <option value="">Month</option>
+            {MONTHS.map((name, index) => (
+              <option key={name} value={index + 1}>
+                {name}
+              </option>
+            ))}
+          </NativeSelect>
+          <Input
+            type="number"
+            inputMode="numeric"
+            placeholder="Year"
+            aria-label="Birthday: year (optional)"
+            aria-invalid={Boolean(errors.birthYear)}
+            {...register('birthYear', { setValueAs: toNumberOrNull })}
+          />
+        </div>
+        {birthdayError ? (
+          <p className="text-sm text-destructive">{birthdayError}</p>
+        ) : (
+          <p className="text-xs text-muted-foreground">The year is optional. Day and month are enough.</p>
+        )}
+      </fieldset>
 
       <div className="grid gap-4 sm:grid-cols-2">
         <div className="space-y-2">
